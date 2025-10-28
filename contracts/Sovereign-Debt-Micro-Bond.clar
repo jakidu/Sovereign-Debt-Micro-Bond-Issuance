@@ -9,6 +9,7 @@
 (define-constant ERR-ALREADY-CLAIMED (err u6))
 (define-constant ERR-INVALID-AMOUNT (err u7))
 (define-constant ERR-ISSUER-NOT-APPROVED (err u8))
+(define-constant ERR-INVALID-TRANSFER (err u9))
 
 (define-map approved-issuers principal bool)
 
@@ -200,6 +201,35 @@
     (asserts! (is-eq tx-sender CONTRACT-OWNER) ERR-NOT-AUTHORIZED)
     (asserts! (<= new-fee-rate u1000) ERR-INVALID-AMOUNT)
     (ok (var-set platform-fee-rate new-fee-rate))
+  )
+)
+
+(define-public (transfer-bond (bond-id uint) (recipient principal))
+  (let (
+    (bond-data (unwrap! (map-get? bonds { bond-id: bond-id }) ERR-BOND-NOT-FOUND))
+    (investment-data (unwrap! (map-get? investments { bond-id: bond-id, investor: tx-sender }) ERR-BOND-NOT-FOUND))
+    (existing-recipient-investment (map-get? investments { bond-id: bond-id, investor: recipient }))
+  )
+    (asserts! (get active bond-data) ERR-BOND-NOT-FOUND)
+    (asserts! (not (get claimed investment-data)) ERR-ALREADY-CLAIMED)
+    (asserts! (< stacks-block-height (get maturity-block bond-data)) ERR-BOND-MATURED)
+    (asserts! (is-none existing-recipient-investment) ERR-INVALID-TRANSFER)
+    
+    (map-set investments
+      { bond-id: bond-id, investor: recipient }
+      {
+        amount: (get amount investment-data),
+        purchase-block: (get purchase-block investment-data),
+        claimed: false
+      }
+    )
+    
+    (map-delete investments { bond-id: bond-id, investor: tx-sender })
+    
+    (update-investor-portfolio tx-sender u0 false)
+    (update-investor-portfolio recipient (get amount investment-data) true)
+    
+    (ok true)
   )
 )
 
