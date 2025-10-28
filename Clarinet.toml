@@ -1,0 +1,23 @@
+[project]
+name = 'Sovereign-Debt-Micro-Bond-Issuance'
+description = ''
+authors = []
+telemetry = true
+cache_dir = '.\.cache'
+requirements = []
+[contracts.Sovereign-Debt-Micro-Bond]
+path = 'contracts/Sovereign-Debt-Micro-Bond.clar'
+clarity_version = 3
+epoch = 3.1
+[repl.analysis]
+passes = ['check_checker']
+
+[repl.analysis.check_checker]
+strict = false
+trusted_sender = false
+trusted_caller = false
+callee_filter = false
+
+[repl.remote_data]
+enabled = false
+api_url = 'https://api.hiro.so'
